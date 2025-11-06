@@ -5,18 +5,26 @@ import { SERVER, PROXY, LOGGING } from './config/constants.js';
 
 // ==================== LOGGER MIDDLEWARE ====================
 
+// --- FIX APPLIED HERE ---
+// Define transport configuration conditionally. 
+// If it's production (SERVER.IS_PRODUCTION is likely derived from NODE_ENV), 
+// we set transport to undefined to avoid 'pino-pretty' crash.
+const loggerTransport = SERVER.IS_PRODUCTION ? undefined : {
+  target: 'pino-pretty',
+  options: {
+    colorize: true,
+    translateTime: 'SYS:standard',
+    ignore: 'pid,hostname',
+  },
+};
+
 // Create a pino logger instance
 export const logger = pino.default({
   level: LOGGING.LEVEL,
-  transport: {
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-      translateTime: 'SYS:standard',
-      ignore: 'pid,hostname',
-    },
-  },
+  transport: loggerTransport, // Use the conditional transport configuration
 });
+// --- END FIX ---
+
 
 /**
  * Request logger middleware for Express
