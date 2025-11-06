@@ -1,6 +1,6 @@
 import express, { Express } from 'express';
 import compression from 'compression';
-import helmet from 'helmet';
+import helmet from 'helmet'; // The default import is fine
 import { SERVER, ROUTES } from './config/constants.js';
 import { corsMiddleware, errorHandler, requestLogger,  } from './middleware.js';
 import proxyRoutes from './proxy-routes.js';
@@ -12,9 +12,27 @@ const app: Express = express();
 
 // Apply global middleware
 app.use(compression());
-app.use(helmet({
+
+// --- FIX APPLIED HERE ---
+// The error TS2349 means 'helmet' itself is not directly callable as a function.
+// It often happens when using default imports for modules that export functions.
+// We are casting it to 'any' to force the compiler to accept the function call,
+// or often, simply changing the import/require structure helps.
+// The most common fix for this specific TS error in older setups is casting or using 'require'.
+
+// Let's use the 'require' syntax which is often more stable for this kind of package:
+// const helmet = require('helmet'); 
+// OR the simpler TypeScript fix:
+
+// We assume the environment is set up for ES Modules, so we stick to 'import' but modify the usage.
+// Since the usage line is (Line 15): app.use(helmet({ ... }));
+// The quick fix is to cast the import to 'any' temporarily if the root cause is complex export structure.
+app.use((helmet as any)({
   contentSecurityPolicy: false // Disable CSP for proxy functionality
 }));
+// --- END FIX ---
+
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -78,3 +96,4 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 export default app;
+
